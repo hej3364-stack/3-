@@ -1,18 +1,25 @@
 {
+  "id": "/3-/",
   "name": "PPL 3분할 운동 트래커",
   "short_name": "PPL 트래커",
-  "start_url": "https://hej3364-stack.github.io/3-/",
-  "scope": "https://hej3364-stack.github.io/3-/",
+  "start_url": "/3-/",
+  "scope": "/3-/",
   "display": "standalone",
   "background_color": "#111114",
   "theme_color": "#111114",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/png/512/emoji_u1f3cb.png",
+      "src": "https://placehold.co/192x192/4f46e5/ffffff.png?text=PPL",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://placehold.co/512x512/4f46e5/ffffff.png?text=PPL",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
