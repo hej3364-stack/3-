@@ -12,9 +12,27 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PPL 트래커" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
-  <link id="app-manifest" rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://placehold.co/192x192/4f46e5/ffffff.png?text=PPL" />
+  <link rel="apple-touch-icon" sizes="192x192" href="https://placehold.co/192x192/4f46e5/ffffff.png?text=PPL" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- beforeinstallprompt 이벤트를 놓치지 않도록 가장 먼저 리스너 등록 -->
+  <script>
+    window.__deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      if (typeof window.onInstallReady === 'function') {
+        window.onInstallReady();
+      }
+    });
+    window.addEventListener('appinstalled', () => {
+      window.__deferredInstallPrompt = null;
+      if (typeof window.onAppInstalled === 'function') {
+        window.onAppInstalled();
+      }
+    });
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,10 +82,10 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <!-- 앱 설치 안내 버튼 -->
-          <button onclick="openInstallModal()" class="px-2.5 h-9 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-bold flex items-center gap-1 border border-indigo-500/30 active:scale-95 transition">
+          <!-- 앱 설치 버튼 (설치 가능 상태면 클릭 즉시 네이티브 설치 팝업 실행) -->
+          <button id="header-install-btn" onclick="handleInstallClick()" class="px-2.5 h-9 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-bold flex items-center gap-1 border border-indigo-500/30 active:scale-95 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            설치
+            <span id="header-install-text">설치</span>
           </button>
           <!-- 친구 공유 버튼 -->
           <button onclick="openShareModal()" class="px-2.5 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1 border border-zinc-700/60 active:scale-95 transition">
@@ -79,6 +97,16 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </button>
         </div>
+      </div>
+
+      <!-- 설치 가능 시 자동 표시되는 원터치 설치 배너 -->
+      <div id="install-ready-banner" class="hidden mb-3 p-2.5 rounded-2xl bg-indigo-600 text-white flex items-center justify-between gap-2 shadow-lg shadow-indigo-600/25">
+        <div class="text-xs font-bold leading-tight pl-1">
+          📲 홈 화면에 앱으로 바로 설치할 수 있어요!
+        </div>
+        <button onclick="triggerNativeInstall()" class="px-3 py-1.5 rounded-xl bg-white text-indigo-700 text-xs font-extrabold shrink-0 active:scale-95 transition">
+          바로 설치
+        </button>
       </div>
 
       <!-- 3분할 탭 -->
@@ -241,36 +269,38 @@
     </div>
   </div>
 
-  <!-- 앱 설치 안내 모달 -->
+  <!-- 앱 설치 안내 & 상태 진단 모달 -->
   <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
-    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">📱 스마트폰에 앱으로 설치</h3>
         <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400">✕</button>
       </div>
 
-      <button id="native-install-btn" onclick="triggerNativeInstall()" class="hidden w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold active:scale-95 transition">
+      <button id="native-install-btn" onclick="triggerNativeInstall()" class="hidden w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-extrabold active:scale-95 transition shadow-lg shadow-indigo-600/25">
         지금 바로 앱 설치하기
       </button>
 
-      <div class="space-y-2.5">
-        <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800">
-          <p class="text-xs font-bold text-white mb-1">🍎 아이폰 (Safari)</p>
-          <p class="text-[11px] text-zinc-400 leading-relaxed">
-            하단 <strong class="text-zinc-200">공유 버튼(□↑)</strong> → 아래로 내려 <strong class="text-zinc-200">'홈 화면에 추가'</strong> 선택 → 우측 상단 <strong class="text-zinc-200">'추가'</strong>
-          </p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800">
-          <p class="text-xs font-bold text-white mb-1">🤖 안드로이드 (Chrome / 삼성인터넷)</p>
+      <!-- 자동 설치 조건 진단 박스 -->
+      <div id="pwa-diag-box" class="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-[11px]">
+        <p class="font-bold text-zinc-300">🔍 설치 조건 자동 점검</p>
+        <div id="pwa-diag-list" class="space-y-1 text-zinc-400">확인 중...</div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="p-3 rounded-2xl bg-zinc-950 border border-zinc-800">
+          <p class="text-xs font-bold text-white mb-1">🤖 안드로이드 (Chrome)</p>
           <p class="text-[11px] text-zinc-400 leading-relaxed">
             우측 상단 <strong class="text-zinc-200">메뉴(⋮)</strong> → <strong class="text-zinc-200">'홈 화면에 추가'</strong> → <strong class="text-zinc-200">'설치'</strong> 선택
           </p>
         </div>
+        <div class="p-3 rounded-2xl bg-zinc-950 border border-zinc-800">
+          <p class="text-xs font-bold text-white mb-1">🍎 아이폰 (Safari)</p>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            하단 <strong class="text-zinc-200">공유 버튼(□↑)</strong> → <strong class="text-zinc-200">'홈 화면에 추가'</strong> → <strong class="text-zinc-200">'추가'</strong>
+          </p>
+        </div>
       </div>
-
-      <p class="text-[11px] text-zinc-500 text-center">
-        설치하면 홈 화면에 전용 아이콘이 생기고, 주소창 없이 일반 앱처럼 전체 화면으로 실행됩니다.
-      </p>
     </div>
   </div>
 
@@ -319,67 +349,112 @@
 
   <script>
     // =========================================================================
-    // 0. PWA 서비스 워커 등록 & iOS 아이콘 생성
+    // 0. PWA 설치 & 자동 진단
     // =========================================================================
-    let deferredInstallPrompt = null;
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
 
-    function setupPWA() {
-      try {
-        // HTTPS 환경(GitHub Pages 등)에서 정식 서비스 워커 등록
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        }
-
-        // iOS Safari용 홈 화면 아이콘 동적 생성
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, '#1e1b4b');
-        grad.addColorStop(1, '#111114');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 512);
-
-        ctx.fillStyle = '#818cf8';
-        ctx.fillRect(110, 170, 50, 172);
-        ctx.fillRect(352, 170, 50, 172);
-        ctx.fillStyle = '#e0e7ff';
-        ctx.fillRect(70, 200, 32, 112);
-        ctx.fillRect(410, 200, 32, 112);
-        ctx.fillRect(160, 240, 192, 32);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '800 68px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('PPL', 256, 435);
-
-        document.getElementById('apple-touch-icon').href = canvas.toDataURL('image/png');
-      } catch (e) {
-        console.warn('PWA setup skipped:', e);
+    function onInstallReady() {
+      if (isStandaloneMode()) return;
+      document.getElementById('install-ready-banner')?.classList.remove('hidden');
+      document.getElementById('native-install-btn')?.classList.remove('hidden');
+      const headerBtn = document.getElementById('header-install-btn');
+      if (headerBtn) {
+        headerBtn.className = 'px-2.5 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1 shadow-md shadow-indigo-600/30 active:scale-95 transition';
       }
     }
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const btn = document.getElementById('native-install-btn');
-      if (btn) btn.classList.remove('hidden');
-    });
+    function onAppInstalled() {
+      document.getElementById('install-ready-banner')?.classList.add('hidden');
+      document.getElementById('native-install-btn')?.classList.add('hidden');
+      document.getElementById('header-install-btn')?.classList.add('hidden');
+      toast('앱 설치가 완료되었습니다! 홈 화면을 확인해 주세요.');
+    }
+
+    function setupPWA() {
+      if (isStandaloneMode()) {
+        document.getElementById('header-install-btn')?.classList.add('hidden');
+      }
+      if (window.__deferredInstallPrompt) {
+        onInstallReady();
+      }
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    async function handleInstallClick() {
+      if (window.__deferredInstallPrompt) {
+        await triggerNativeInstall();
+      } else {
+        openInstallModal();
+      }
+    }
+
+    async function triggerNativeInstall() {
+      const promptEvent = window.__deferredInstallPrompt;
+      if (!promptEvent) {
+        openInstallModal();
+        return;
+      }
+      promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') {
+        toast('앱 설치를 시작합니다...');
+      }
+      window.__deferredInstallPrompt = null;
+      document.getElementById('install-ready-banner')?.classList.add('hidden');
+      document.getElementById('native-install-btn')?.classList.add('hidden');
+      closeInstallModal();
+    }
+
+    async function runPwaDiagnostics() {
+      const listEl = document.getElementById('pwa-diag-list');
+      const items = [];
+      const isHttps = location.protocol === 'https:';
+      items.push(isHttps
+        ? '✅ 보안 주소(HTTPS) 정상'
+        : '❌ HTTPS 주소(github.io)에서 열어야 설치할 수 있습니다.');
+
+      if (isStandaloneMode()) {
+        items.push('✅ 이미 앱으로 설치되어 실행 중입니다.');
+      } else if (window.__deferredInstallPrompt) {
+        items.push('✅ 바로 설치 준비 완료! 위 파란 버튼을 누르세요.');
+      }
+
+      try {
+        const res = await fetch('./manifest.json', { cache: 'no-store' });
+        if (!res.ok) {
+          items.push('❌ manifest.json 파일을 찾을 수 없습니다. (파일명 확인 필요)');
+        } else {
+          const mf = await res.json();
+          const sizes = (mf.icons || []).map(i => i.sizes);
+          const has192 = sizes.some(s => String(s).includes('192'));
+          const has512 = sizes.some(s => String(s).includes('512'));
+          if (has192 && has512) {
+            items.push('✅ manifest.json 및 192/512 아이콘 정상');
+          } else {
+            items.push('⚠️ manifest.json에 192x192와 512x512 아이콘이 모두 필요합니다.');
+          }
+        }
+      } catch {
+        items.push('❌ manifest.json 형식 오류 (코드 앞뒤에 ``` 기호가 들어갔는지 확인하세요)');
+      }
+
+      listEl.innerHTML = items.map(t => `<p>${t}</p>`).join('');
+    }
 
     function openInstallModal() {
       document.getElementById('install-modal').classList.remove('hidden');
+      if (window.__deferredInstallPrompt) {
+        document.getElementById('native-install-btn').classList.remove('hidden');
+      }
+      runPwaDiagnostics();
     }
+
     function closeInstallModal() {
       document.getElementById('install-modal').classList.add('hidden');
-    }
-    async function triggerNativeInstall() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      document.getElementById('native-install-btn').classList.add('hidden');
-      closeInstallModal();
     }
 
     // =========================================================================
