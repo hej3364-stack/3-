@@ -12,8 +12,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PPL 트래커" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
-  <link id="app-manifest" rel="manifest" href="" />
+  <link id="app-manifest" rel="manifest" href="./manifest.json" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -262,7 +263,7 @@
         <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800">
           <p class="text-xs font-bold text-white mb-1">🤖 안드로이드 (Chrome / 삼성인터넷)</p>
           <p class="text-[11px] text-zinc-400 leading-relaxed">
-            우측 상단 <strong class="text-zinc-200">메뉴(⋮)</strong> → <strong class="text-zinc-200">'홈 화면에 추가'</strong> 또는 <strong class="text-zinc-200">'앱 설치'</strong> 선택
+            우측 상단 <strong class="text-zinc-200">메뉴(⋮)</strong> → <strong class="text-zinc-200">'홈 화면에 추가'</strong> → <strong class="text-zinc-200">'설치'</strong> 선택
           </p>
         </div>
       </div>
@@ -318,25 +319,28 @@
 
   <script>
     // =========================================================================
-    // 0. PWA 아이콘 및 Manifest 동적 생성 (단일 HTML 파일로 앱 설치 지원)
+    // 0. PWA 서비스 워커 등록 & iOS 아이콘 생성
     // =========================================================================
     let deferredInstallPrompt = null;
 
     function setupPWA() {
       try {
+        // HTTPS 환경(GitHub Pages 등)에서 정식 서비스 워커 등록
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+
+        // iOS Safari용 홈 화면 아이콘 동적 생성
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
-
-        // 배경 그라데이션
         const grad = ctx.createLinearGradient(0, 0, 512, 512);
         grad.addColorStop(0, '#1e1b4b');
         grad.addColorStop(1, '#111114');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 512, 512);
 
-        // 심플한 덤벨 + PPL 텍스트
         ctx.fillStyle = '#818cf8';
         ctx.fillRect(110, 170, 50, 172);
         ctx.fillRect(352, 170, 50, 172);
@@ -350,21 +354,7 @@
         ctx.textAlign = 'center';
         ctx.fillText('PPL', 256, 435);
 
-        const iconUrl = canvas.toDataURL('image/png');
-        document.getElementById('apple-touch-icon').href = iconUrl;
-
-        const manifest = {
-          name: 'PPL 3분할 운동 트래커',
-          short_name: 'PPL 트래커',
-          start_url: location.href.split('#')[0],
-          display: 'standalone',
-          background_color: '#111114',
-          theme_color: '#111114',
-          orientation: 'portrait',
-          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        document.getElementById('app-manifest').href = URL.createObjectURL(blob);
+        document.getElementById('apple-touch-icon').href = canvas.toDataURL('image/png');
       } catch (e) {
         console.warn('PWA setup skipped:', e);
       }
